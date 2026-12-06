@@ -57,7 +57,7 @@ jobs:
 
       - name: Build CLI package
         run: |
-          earthly --ci --artifact './MyMusic.CLI+package/*' ./dist/ \
+          earthly --ci --output --artifact './MyMusic.CLI+package/*' ./dist/ \
             --VERSION="$VERSION" \
             --BASE_IMAGES="$BASE_IMAGES"
           ls -la dist/
