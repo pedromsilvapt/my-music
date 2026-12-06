@@ -40,7 +40,7 @@ export default function ArtistDetailPage() {
         artistName: artist?.name,
     }), [artist?.name]);
 
-    const songsSchema = useSongsSchema(false, {queueContext});
+    const songsSchema = useSongsSchema(false, {queueContext, defaultSortByCreatedAt: true});
 
     if (!artist) {
         return <Box p="md" data-testid="artist-detail" data-loading="true">{t("artists:detail.loading")}</Box>;

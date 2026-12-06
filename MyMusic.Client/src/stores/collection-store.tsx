@@ -32,6 +32,8 @@ type CollectionStoreState = {
 
 type CollectionStoreActions = {
     getCollectionState: (key: string) => CollectionState;
+    /** Whether any state was stored for the collection (false means it falls back to defaults) */
+    hasCollectionState: (key: string) => boolean;
     setCollectionView: (key: string, view: CollectionView) => void;
     setCollectionSort: (key: string, sort: CollectionSort<unknown>) => void;
     /** Merges the given fields into the collection's filter, keeping the ones left out */
@@ -57,6 +59,7 @@ function createCollectionStore(): StoreApi<CollectionStore> {
                 const state = get().collections[key];
                 return state ?? DEFAULT_COLLECTION_STATE;
             },
+            hasCollectionState: (key: string): boolean => key in get().collections,
             setCollectionView: (key: string, view: CollectionView) => {
                 set((state) => {
                     if (!state.collections[key]) {

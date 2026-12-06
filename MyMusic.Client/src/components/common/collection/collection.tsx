@@ -12,6 +12,7 @@ import {useContextMenuStore} from "../../../stores/context-menu-store.tsx";
 import {sortBy} from "../../../utils/sort-by.tsx";
 import {ContextMenuPortal} from "../context-menu-portal.tsx";
 import type {CollectionFilterMode, CollectionSchema, CollectionSchemaAction, CollectionSort} from "./collection-schema.tsx";
+import {resolveInitialSort} from "./collection-schema.tsx";
 import CollectionToolbar, {type CollectionToolbarProps, type CollectionView} from "./collection-toolbar.tsx";
 import {CollectionActionMenu} from "./collection-actions.tsx";
 import {getCollectionActionKey} from "./collection-action-utils.ts";
@@ -67,6 +68,7 @@ export default function Collection<T extends { id: string | number }>(props: Col
 
     const {
         getCollectionState,
+        hasCollectionState,
         setCollectionView,
         setCollectionSort,
         setCollectionFilter,
@@ -74,6 +76,7 @@ export default function Collection<T extends { id: string | number }>(props: Col
     } =
         useCollectionActions(useShallow(state => ({
             getCollectionState: state.getCollectionState,
+            hasCollectionState: state.hasCollectionState,
             setCollectionView: state.setCollectionView,
             setCollectionSort: state.setCollectionSort,
             setCollectionFilter: state.setCollectionFilter,
@@ -110,7 +113,9 @@ export default function Collection<T extends { id: string | number }>(props: Col
     });
 
     const [view, setView] = useState<CollectionView>(storeState?.view ?? initialView);
-    const [sort, setSort] = useState<CollectionSort<T>>((storeState?.sort as CollectionSort<T>) ?? []);
+    const [sort, setSort] = useState<CollectionSort<T>>(() => resolveInitialSort(
+        stateKey && hasCollectionState(stateKey) ? storeState?.sort as CollectionSort<T> : undefined,
+        props.schema.defaultSort));
     const [scrollPosition, setScrollPosition] = useState<ScrollPosition | null>(storeState?.scrollPosition ?? null);
 
     const [debouncedScrollPosition] = useDebouncedValue(scrollPosition, SCROLL_DEBOUNCE_MS);

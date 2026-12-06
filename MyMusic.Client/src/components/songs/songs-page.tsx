@@ -51,7 +51,7 @@ export default function SongsPage({ownerId, sharerName}: SongsPageProps) {
 
     const songs = useQueryData(songsQuery, t("songs:page.fetchFailed")) ?? {songs: []};
 
-    const songsSchema = useSongsSchema();
+    const songsSchema = useSongsSchema(false, {defaultSortByCreatedAt: true});
 
     useEffect(() => {
         registerRefetch('songs', songsQuery.refetch);

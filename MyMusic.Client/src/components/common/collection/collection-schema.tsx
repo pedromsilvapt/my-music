@@ -20,6 +20,8 @@ export interface CollectionSchema<M> {
     actions?: (elems: M[]) => CollectionSchemaAction<M>[];
     filterMetadata?: FilterMetadataResponse;
     fetchFilterValues?: (field: string, searchTerm: string) => Promise<string[]>;
+    /** Sort applied when the collection has no stored sort state */
+    defaultSort?: CollectionSort<M>;
 
     //#region Table
 
@@ -66,6 +68,14 @@ export interface CollectionSchemaColumn<M> {
     width?: Property.Width<string | number> | undefined;
     align?: Property.TextAlign | undefined;
     getValue?: (elem: M) => string | number | null | undefined;
+}
+
+/**
+ * Picks the sort a collection starts with: the stored one when the collection already has state
+ * (even an empty sort the user chose), otherwise the schema's default.
+ */
+export function resolveInitialSort<M>(storedSort: CollectionSort<M> | undefined, defaultSort: CollectionSort<M> | undefined): CollectionSort<M> {
+    return storedSort ?? defaultSort ?? [];
 }
 
 export function getColumnWidthPixels(width: unknown): number | null {

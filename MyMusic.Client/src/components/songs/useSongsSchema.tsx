@@ -60,6 +60,8 @@ export interface UseSongsSchemaOptions {
     queueId?: number | null;
     /** Digits of the largest position the position column (now playing only) must fit. */
     positionDigits?: number;
+    /** Starts the collection sorted by newest first (createdAt DESC), unless it has a stored sort. */
+    defaultSortByCreatedAt?: boolean;
 }
 
 export function useSongsSchema(nowPlaying: boolean = false, options?: UseSongsSchemaOptions): CollectionSchema<ListSongItem> {
@@ -74,6 +76,7 @@ export function useSongsSchema(nowPlaying: boolean = false, options?: UseSongsSc
     const effectiveVisibleQueueCurrentSongId = options?.visibleQueueCurrentSongId ?? null;
     const effectiveQueueId = options?.queueId ?? null;
     const positionDigits = options?.positionDigits ?? 1;
+    const defaultSortByCreatedAt = !nowPlaying && (options?.defaultSortByCreatedAt ?? false);
 
     const visibleQueue = useMemo(() =>
             queues.find(q => q.id === effectiveVisibleQueueId),
@@ -141,6 +144,9 @@ export function useSongsSchema(nowPlaying: boolean = false, options?: UseSongsSc
         searchVector: song => `${song.title} - ${song.artists.map(a => a.name).join(', ')} - ${song.album.name}`,
         filterMetadata,
         fetchFilterValues,
+        defaultSort: defaultSortByCreatedAt
+            ? [{field: 'createdAt', direction: 'desc', getValue: (song: ListSongItem) => song.createdAt}]
+            : undefined,
 
         estimateTableRowHeight: () => 47 * 2,
         columns: [
@@ -443,5 +449,5 @@ export function useSongsSchema(nowPlaying: boolean = false, options?: UseSongsSc
                               lineClamp={lineClamp} stopAfterPlayback={stopAfterPlayback} skipNextPlayback={skipNextPlayback}/>;
         },
         renderListSubTitle: (row) => <SongSubTitle c="gray" {...row} />,
-    }) as CollectionSchema<ListSongItem>, [playInNewQueue, playNext, playLast, removeBySongIds, shuffleByIndices, toggleStopAfterPlayback, toggleSkipNextPlayback, queue, nowPlaying, visibleQueue?.currentSongId, isViewingActiveQueue, isPlaying, playHandler, openManagePlaylists, openManageDevices, importSharedSong, toggleFavorites, handleDelete, queueCurrentSongId, filterMetadata, fetchFilterValues, allDevices, setSongRating, queueContext, effectiveVisibleQueueCurrentSongId, effectiveQueueId, positionDigits, t]);
+    }) as CollectionSchema<ListSongItem>, [playInNewQueue, playNext, playLast, removeBySongIds, shuffleByIndices, toggleStopAfterPlayback, toggleSkipNextPlayback, queue, nowPlaying, visibleQueue?.currentSongId, isViewingActiveQueue, isPlaying, playHandler, openManagePlaylists, openManageDevices, importSharedSong, toggleFavorites, handleDelete, queueCurrentSongId, filterMetadata, fetchFilterValues, allDevices, setSongRating, queueContext, effectiveVisibleQueueCurrentSongId, effectiveQueueId, positionDigits, defaultSortByCreatedAt, t]);
 }
