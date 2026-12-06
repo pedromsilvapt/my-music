@@ -60,11 +60,12 @@ jobs:
           earthly --ci --output --artifact './MyMusic.CLI+package/*' ./dist/ \
             --VERSION="$VERSION" \
             --BASE_IMAGES="$BASE_IMAGES"
-          ls -la dist/
+          # The output path is resolved relative to the target's Earthfile dir (MyMusic.CLI/), not the cwd
+          ls -la MyMusic.CLI/dist/
 
       - name: Push CLI package to Gitea Debian registry
         run: |
           curl --fail-with-body \
             -u "$GITEA_CI_USERNAME:$GITEA_CI_PASSWORD" \
-            --upload-file "./dist/my-music-cli_${VERSION}_amd64.deb" \
+            --upload-file "./MyMusic.CLI/dist/my-music-cli_${VERSION}_amd64.deb" \
             "https://$REGISTRY/api/packages/Silvas/debian/pool/stable/main/upload"
