@@ -161,8 +161,9 @@ public abstract partial class SyncTestsBase
         // Second song should be created; first file is skipped as unchanged
         result2.ShouldBe(createRemote: 1, skipped: 1);
 
-        // Verify 2 songs on the server
+        // Verify 2 songs on the server, listed oldest first so rows follow the order of creation
         var songs = await new HomePage(Page).Navbar.GoToSongsAsync();
+        await songs.Collection.SortByAsync("Created At");
         (await songs.Collection.GetRowCountAsync()).ShouldBe(2);
 
         // Navigate to second song (the collision-resolved one) and verify its repository path
@@ -178,8 +179,9 @@ public abstract partial class SyncTestsBase
         // Third song should be created; first two files are skipped as unchanged
         result3.ShouldBe(createRemote: 1, skipped: 2);
 
-        // Verify 3 songs on the server
+        // Verify 3 songs on the server, listed oldest first so rows follow the order of creation
         songs = await new HomePage(Page).Navbar.GoToSongsAsync();
+        await songs.Collection.SortByAsync("Created At");
         (await songs.Collection.GetRowCountAsync()).ShouldBe(3);
 
         // Navigate to third song and verify its repository path

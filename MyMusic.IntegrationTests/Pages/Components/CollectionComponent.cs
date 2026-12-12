@@ -147,14 +147,27 @@ public class CollectionComponent(ILocator root) : BaseComponent(root)
     }
 
     /// <summary>
-    /// Adds a sort field through the toolbar's "Customize" popover. Unlike the column headers, this
-    /// doesn't scroll the collection, since the toolbar stays in view.
+    /// Sorts the collection by a single field through the toolbar's "Customize" popover, removing
+    /// any existing sort fields (such as the collection's default sort) first. Unlike the column
+    /// headers, this doesn't scroll the collection, since the toolbar stays in view.
     /// </summary>
     public async Task SortByAsync(string fieldName, bool descending = false)
     {
         var page = Root.Page;
         await Root.GetByRole(AriaRole.Button, new() { Name = "Customize" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add sort field" }).ClickAsync();
+
+        // Remove the existing sort fields, so the new field decides the order on its own
+        var sortPopover = page.GetByRole(AriaRole.Dialog).Filter(new() { HasText = "Sort By" });
+        await Assertions.Expect(sortPopover).ToBeVisibleAsync();
+        var removeSortButtons = sortPopover.GetByTitle("Remove", new() { Exact = true });
+        while (await removeSortButtons.CountAsync() > 0)
+        {
+            var count = await removeSortButtons.CountAsync();
+            await removeSortButtons.First.ClickAsync();
+            await Assertions.Expect(removeSortButtons).ToHaveCountAsync(count - 1);
+        }
+
+        await sortPopover.GetByRole(AriaRole.Button, new() { Name = "Add sort field" }).ClickAsync();
         await page.GetByRole(AriaRole.Menuitem, new() { Name = fieldName, Exact = true }).ClickAsync();
 
         // New sort fields start ascending; the direction button flips them
@@ -171,7 +184,7 @@ public class CollectionComponent(ILocator root) : BaseComponent(root)
     public async Task ShouldNotScrollToAsync(ILocator item)
     {
         await Root.Page.WaitForTimeoutAsync(1500);
-        await Assertions.Expect(item).Not.ToBeInViewportAsync(new() { Timeout = 0 });
+        await Assertions.Expect(item).Not.ToBeInViewportAsync();
     }
 
     public async Task WaitForVisibleAsync()

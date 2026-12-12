@@ -404,6 +404,10 @@ public class SongsEditTests(ITestOutputHelper output) : IntegrationTestBase(outp
             AlbumArtist: "Freya Ridings"))
             .ExecuteAsync(Page);
 
+        // List songs oldest first, so Song A (created first) stays in the first row
+        var songs = await new HomePage(Page).Navbar.GoToSongsAsync();
+        await songs.Collection.SortByAsync("Created At");
+
         // Navigate to Song A's details using row index (both songs now have same title)
         await new ValidateSongDetailsFlow(0, new(
             Title: "Wicker Woman",
