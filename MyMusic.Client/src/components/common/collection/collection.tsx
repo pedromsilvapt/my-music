@@ -448,7 +448,8 @@ export default function Collection<T extends { id: string | number }>(props: Col
         </Box>
 
         <Box ref={collectionContainerRef} pos="relative" {...(autoHeight ? {} : {flex: 1})}
-             style={autoHeight ? undefined : {minHeight: MIN_VIEW_HEIGHT, overflow: 'hidden'}}>
+             // Isolated, so the loader overlay covers the items but not the dropdowns opened over them
+             style={{isolation: 'isolate', ...(autoHeight ? {} : {minHeight: MIN_VIEW_HEIGHT, overflow: 'hidden'})}}>
             <LoadingOverlay visible={props.isFetching ?? false} zIndex={ZINDEX_MODAL}
                             overlayProps={{radius: "sm", blur: 2}}/>
             <SelectionStoreProvider store={selectionStore}>
