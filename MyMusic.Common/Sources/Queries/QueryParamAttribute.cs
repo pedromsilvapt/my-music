@@ -7,6 +7,9 @@ namespace MyMusic.Common.Sources.Queries;
 public sealed class QueryParamAttribute(params string[] labels) : Attribute
 {
     public IReadOnlyList<string> Labels { get; } = labels;
+
+    /// <summary>What the modifier does, shown to the user when auto-completing its name</summary>
+    public string? Description { get; init; }
 }
 
 /// <summary>

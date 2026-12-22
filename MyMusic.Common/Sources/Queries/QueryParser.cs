@@ -10,7 +10,8 @@ namespace MyMusic.Common.Sources.Queries;
 /// </summary>
 public static partial class QueryParser
 {
-    private sealed record Metadata(IReadOnlyDictionary<string, PropertyInfo> Params, PropertyInfo? Text);
+    private sealed record Metadata(IReadOnlyDictionary<string, PropertyInfo> Params, PropertyInfo? Text,
+        IReadOnlyList<QueryParamAttribute> Attributes);
 
     private static readonly ConcurrentDictionary<Type, Metadata> MetadataCache = new();
 
@@ -50,6 +51,16 @@ public static partial class QueryParser
 
         return result;
     }
+
+    /// <summary>
+    ///     Lists the modifiers <typeparamref name="T" /> accepts, in declaration order. Each one is named after its
+    ///     first label, leaving out the alternative ones.
+    /// </summary>
+    public static List<SourceQueryFilter> GetFilters<T>() =>
+        MetadataCache.GetOrAdd(typeof(T), BuildMetadata).Attributes
+            .Where(param => param.Labels.Count > 0)
+            .Select(param => new SourceQueryFilter { Name = param.Labels[0], Description = param.Description })
+            .ToList();
 
     /// <summary>
     ///     Sets the <c>key:value</c> modifier in the query: the first token with that key (case-insensitive) is replaced
@@ -146,6 +157,7 @@ public static partial class QueryParser
     private static Metadata BuildMetadata(Type type)
     {
         var parameters = new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
+        var attributes = new List<QueryParamAttribute>();
         PropertyInfo? text = null;
 
         foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
@@ -174,6 +186,8 @@ public static partial class QueryParser
                     $"Unsupported type {property.PropertyType} for query param {type}.{property.Name}");
             }
 
+            attributes.Add(param);
+
             foreach (var label in param.Labels)
             {
                 if (!KeyRegex().IsMatch(label))
@@ -189,6 +203,6 @@ public static partial class QueryParser
             }
         }
 
-        return new Metadata(parameters, text);
+        return new Metadata(parameters, text, attributes);
     }
 }

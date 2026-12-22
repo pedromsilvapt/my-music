@@ -330,6 +330,28 @@ public class SourcesController(
 
     #endregion Lists
 
+    #region Filters
+
+    [HttpGet("{id}/filters", Name = "Get Source Filters")]
+    public async Task<ActionResult<List<SourceQueryFilter>>> GetFiltersAsync(long id,
+        CancellationToken cancellationToken = default)
+    {
+        var source = await sourcesService.GetSourceClientAsync(id, cancellationToken);
+
+        try
+        {
+            return await source.GetFiltersAsync(cancellationToken);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Sources predating filters don't have the endpoint
+            _logger.LogDebug("Source {SourceId} has no filters endpoint", id);
+            return new List<SourceQueryFilter>();
+        }
+    }
+
+    #endregion Filters
+
     [HttpGet("metadata/search/{query}", Name = "SearchMetadataAllSources")]
     public async Task<ActionResult<SearchMetadataResponse>> SearchMetadataAllSources(
         string query,

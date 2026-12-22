@@ -51,4 +51,14 @@ public abstract class SourceController(ILogger<SourceController> logger, ISource
     }
 
     #endregion Lists
+
+    #region Filters
+
+    [HttpGet("/filters", Name = "Get Filters")]
+    public async Task<List<SourceQueryFilter>> GetFiltersAsync(CancellationToken cancellationToken = default)
+    {
+        return await source.GetFiltersAsync(cancellationToken);
+    }
+
+    #endregion Filters
 }

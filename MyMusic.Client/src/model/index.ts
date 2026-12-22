@@ -319,6 +319,7 @@ export * from './soundalikeSongItem';
 export * from './sourceAlbum';
 export * from './sourceArtwork';
 export * from './sourceList';
+export * from './sourceQueryFilter';
 export * from './sourceSong';
 export * from './sourceSongAlbum';
 export * from './sourceSongArtist';

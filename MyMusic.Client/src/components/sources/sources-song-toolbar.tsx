@@ -2,13 +2,14 @@ import {ActionIcon, Center, Group, SegmentedControl} from "@mantine/core";
 import {useUncontrolled} from "@mantine/hooks";
 import {useEffect, useMemo} from "react";
 import {useTranslation} from "react-i18next";
-import {useListSources} from "../../client/sources.ts";
+import {useGetSourceFilters, useListSources} from "../../client/sources.ts";
 import {useQueryData} from "../../hooks/use-query-data.ts";
 import type {ListSourceItem, SourceSong} from "../../model";
 import CollectionToolbar, {type CollectionToolbarProps} from "../common/collection/collection-toolbar.tsx";
-import {CollectionFilterBar, type CollectionFilterBarRef} from "../common/collection/collection-filter-bar.tsx";
+import {CollectionFilterBar, type CollectionFilterBarRef, type SearchCompletion} from "../common/collection/collection-filter-bar.tsx";
 import TablerIcon from "../common/tabler-icon.tsx";
 import {IconHeart, IconPencil} from "@tabler/icons-react";
+import {applyFilterCompletion, getFilterCompletion} from "./source-query.ts";
 import SourcesListsMenu from "./sources-lists-menu.tsx";
 
 export interface SourcesSearchToolbarProps extends CollectionToolbarProps<SourceSong> {
@@ -43,6 +44,18 @@ export default function SourcesSearchToolbar(props: SourcesSearchToolbarProps) {
     const sourcesResponse = useQueryData(sourcesQuery, t("sources:page.fetchFailed")) ?? {data: {sources: []}};
 
     const sources = sourcesResponse.data.sources;
+
+    const filtersQuery = useGetSourceFilters(source?.id ?? 0, {
+        query: {enabled: !!source, staleTime: 5 * 60 * 1000},
+    });
+
+    const filters = filtersQuery.data?.status === 200 ? filtersQuery.data.data : undefined;
+
+    const searchCompletion = useMemo<SearchCompletion | undefined>(() => filters?.length ? {
+        options: filters,
+        getTarget: getFilterCompletion,
+        apply: applyFilterCompletion,
+    } : undefined, [filters]);
 
     const sourcesOptions = useMemo(() => sources.map(source => ({
         value: '' + source.id,
@@ -103,6 +116,7 @@ export default function SourcesSearchToolbar(props: SourcesSearchToolbarProps) {
                         placeholder={t("common:songs.searchPlaceholder")}
                         filterMetadata={props.filterMetadata}
                         fetchFilterValues={props.fetchFilterValues}
+                        searchCompletion={searchCompletion}
                     />
                     <SourcesListsMenu source={source} onSelect={list => setSearch(list.query)}/>
                     <ActionIcon

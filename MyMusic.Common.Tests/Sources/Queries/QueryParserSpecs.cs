@@ -16,7 +16,7 @@ public class QueryParserSpecs
         [QueryText]
         public string Rest { get; init; } = "";
 
-        [QueryParam("color", "colour")]
+        [QueryParam("color", "colour", Description = "The color")]
         public Color? Color { get; init; }
 
         [QueryParam("name")]
@@ -50,6 +50,14 @@ public class QueryParserSpecs
     public void Parse_DuplicateLabels_Throws()
     {
         Should.Throw<InvalidOperationException>(() => QueryParser.Parse<DuplicateLabelQuery>("name:x"));
+    }
+
+    [Fact]
+    public void GetFilters_ReturnsFirstLabelsWithDescriptions()
+    {
+        QueryParser.GetFilters<TestQuery>()
+            .Select(f => (f.Name, f.Description))
+            .ShouldBe([("color", "The color"), ("name", null)]);
     }
 
     [Fact]

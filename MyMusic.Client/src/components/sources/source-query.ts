@@ -1,5 +1,40 @@
 const MODIFIER_REGEX = /^([A-Za-z]+):\S+$/;
 
+/** Where a filter name is being typed in a search query */
+export interface FilterCompletion {
+    /** The part of the name before the caret, empty when starting a new one */
+    prefix: string;
+    start: number;
+    end: number;
+}
+
+/** Finds the filter name at the caret, or `null` when the caret isn't on one, such as inside a filter's value */
+export function getFilterCompletion(query: string, caret: number): FilterCompletion | null {
+    const prefix = /\S*$/.exec(query.slice(0, caret))![0];
+
+    if (!/^[A-Za-z]*$/.test(prefix)) {
+        return null;
+    }
+
+    // With nothing typed before the caret, the word after it is unrelated and must be kept
+    const suffix = prefix ? /^[A-Za-z]*/.exec(query.slice(caret))![0] : '';
+
+    return {prefix, start: caret - prefix.length, end: caret + suffix.length};
+}
+
+/** Writes the filter's name in place of the one being typed, returning the new query and where its value starts */
+export function applyFilterCompletion(
+    query: string,
+    {prefix, start, end}: FilterCompletion,
+    name: string,
+): { value: string, caret: number } {
+    const rest = query.slice(end);
+    const suffix = prefix && rest.startsWith(':') ? rest.slice(1) : rest;
+    const value = `${query.slice(0, start)}${name}:`;
+
+    return {value: value + suffix, caret: value.length};
+}
+
 /** Whether the value can be written as a `key:value` modifier, which can't be empty or have whitespace */
 export function isValidModifierValue(value: string): boolean {
     return /^\S+$/.test(value);

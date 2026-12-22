@@ -33,4 +33,11 @@ public interface ISource
     /// </summary>
     [Get("/lists")]
     public Task<List<SourceList>> GetListsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Lists the <c>key:value</c> filters the source accepts in <see cref="SearchSongsAsync" /> queries, so their
+    ///     names can be auto-completed. Sources without filters return none.
+    /// </summary>
+    [Get("/filters")]
+    public Task<List<SourceQueryFilter>> GetFiltersAsync(CancellationToken cancellationToken = default);
 }

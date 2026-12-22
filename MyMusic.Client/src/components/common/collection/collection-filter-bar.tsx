@@ -1,13 +1,29 @@
-import {ActionIcon, Button, Group, Popover, Stack, Text, TextInput, Tooltip} from "@mantine/core";
+import {ActionIcon, Button, Combobox, Group, Popover, Stack, Text, TextInput, Tooltip, useCombobox} from "@mantine/core";
 import {useElementSize} from "@mantine/hooks";
 import {IconCode, IconFilter, IconSearch, IconX} from "@tabler/icons-react";
-import {forwardRef, useEffect, useId, useImperativeHandle, useRef, useState} from "react";
+import {forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {FilterCodeEditor} from "../../filters/filter-code-editor.tsx";
 import type {FilterMetadataResponse} from "../../filters/use-filter-metadata.ts";
 
 export interface CollectionFilterBarRef {
     focusAndSelect: () => void;
+}
+
+/** The word being completed: the part of it before the caret, and the range of text it takes */
+export interface SearchCompletionTarget {
+    prefix: string;
+    start: number;
+    end: number;
+}
+
+/** Names that can be auto-completed in the search input, with Ctrl+Space */
+export interface SearchCompletion {
+    options: { name: string, description?: string | null }[];
+    /** Finds the word to complete at the caret, or `null` when nothing can be completed there */
+    getTarget: (text: string, caret: number) => SearchCompletionTarget | null;
+    /** Writes the chosen name, returning the new text and caret position */
+    apply: (text: string, target: SearchCompletionTarget, name: string) => { value: string, caret: number };
 }
 
 export interface CollectionFilterBarProps {
@@ -22,6 +38,7 @@ export interface CollectionFilterBarProps {
     fetchFilterValues?: (field: string, searchTerm: string) => Promise<string[]>;
     /** Extra content shown inside the search input, before the clear button */
     searchRightSection?: React.ReactNode;
+    searchCompletion?: SearchCompletion;
 }
 
 export const CollectionFilterBar = forwardRef<CollectionFilterBarRef, CollectionFilterBarProps>(
@@ -36,6 +53,7 @@ export const CollectionFilterBar = forwardRef<CollectionFilterBarRef, Collection
                                       filterMetadata,
                                       fetchFilterValues,
                                       searchRightSection,
+                                      searchCompletion,
                                   }, ref) {
         const {t} = useTranslation(["collection", "common"]);
         const searchInputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +116,73 @@ export const CollectionFilterBar = forwardRef<CollectionFilterBarRef, Collection
             }
         };
 
+        const [completionTarget, setCompletionTarget] = useState<SearchCompletionTarget | null>(null);
+        const pendingCaretRef = useRef<number | null>(null);
+
+        const completionOptions = completionTarget
+            ? (searchCompletion?.options ?? []).filter(o => o.name.toLowerCase().startsWith(completionTarget.prefix.toLowerCase()))
+            : [];
+        const completionOpened = completionOptions.length > 0;
+
+        const combobox = useCombobox({
+            opened: completionOpened,
+            onOpenedChange: opened => {
+                if (!opened) setCompletionTarget(null);
+            },
+        });
+        const {selectFirstOption} = combobox;
+
+        // Preselect the best match whenever the list opens or is narrowed down
+        const completionKey = completionOptions.map(o => o.name).join(' ');
+        useEffect(() => {
+            if (completionKey) selectFirstOption();
+        }, [completionKey, selectFirstOption]);
+
+        // The caret can only be placed once the input has the completed text
+        useLayoutEffect(() => {
+            if (pendingCaretRef.current !== null) {
+                searchInputRef.current?.setSelectionRange(pendingCaretRef.current, pendingCaretRef.current);
+                pendingCaretRef.current = null;
+            }
+        }, [localSearch]);
+
+        const getCompletionTarget = (input: HTMLInputElement) => {
+            const caret = input.selectionStart;
+            const collapsed = caret !== null && caret === input.selectionEnd;
+            return collapsed ? searchCompletion?.getTarget(input.value, caret) ?? null : null;
+        };
+
+        const handleCompletionSubmit = (name: string) => {
+            if (!searchCompletion || !completionTarget) return;
+
+            const {value, caret} = searchCompletion.apply(localSearch, completionTarget, name);
+
+            // Not searched for yet, as the name means nothing until its value is typed
+            if (searchDebounceRef.current) {
+                clearTimeout(searchDebounceRef.current);
+                searchDebounceRef.current = null;
+            }
+            pendingCaretRef.current = caret;
+            setLocalSearch(value);
+            setCompletionTarget(null);
+            searchInputRef.current?.focus();
+        };
+
+        const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+            if (!searchCompletion || event.nativeEvent.isComposing) return;
+
+            if (event.ctrlKey && event.code === 'Space') {
+                event.preventDefault();
+                setCompletionTarget(getCompletionTarget(event.currentTarget));
+            } else if (completionOpened && event.key === 'Tab' && !event.shiftKey) {
+                event.preventDefault();
+                combobox.clickSelectedOption();
+            } else if (completionOpened && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                // The caret is leaving the word being completed
+                setCompletionTarget(null);
+            }
+        };
+
         // Local state for filter DSL (apply on demand, not debounced)
         const [localFilter, setLocalFilter] = useState(filterValue);
 
@@ -132,25 +217,62 @@ export const CollectionFilterBar = forwardRef<CollectionFilterBarRef, Collection
 
         return (
             <Group gap="sm" align="center" justify="space-between" style={{flex: 1}}>
-                <TextInput
-                    ref={searchInputRef}
-                    data-testid="collection-search"
-                    placeholder={placeholder ?? t("collection:filterBar.searchPlaceholder")}
-                    leftSection={<IconSearch size={16}/>}
-                    value={localSearch}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                    style={{flex: 1}}
-                    rightSection={
-                        searchRightSection ? (
-                            <Group ref={rightSectionRef} gap={4} wrap="nowrap" px={6}>
-                                {searchRightSection}
-                                {clearSearchButton}
-                            </Group>
-                        ) : clearSearchButton
-                    }
-                    rightSectionWidth={searchRightSection && rightSectionWidth > 0 ? rightSectionWidth + 12 : undefined}
-                    rightSectionPointerEvents={searchRightSection ? "all" : undefined}
-                />
+                <Combobox
+                    store={combobox}
+                    onOptionSubmit={handleCompletionSubmit}
+                    position="bottom-start"
+                    width="target"
+                    keepMounted={false}
+                    transitionProps={{duration: 0}}
+                >
+                    {/* Mantine's navigation would open the list with the arrow keys */}
+                    <Combobox.Target
+                        withKeyboardNavigation={completionOpened}
+                        withAriaAttributes={!!searchCompletion}
+                    >
+                        <TextInput
+                            ref={searchInputRef}
+                            data-testid="collection-search"
+                            placeholder={placeholder ?? t("collection:filterBar.searchPlaceholder")}
+                            leftSection={<IconSearch size={16}/>}
+                            value={localSearch}
+                            onChange={(e) => {
+                                handleSearchChange(e.target.value);
+                                if (completionTarget) {
+                                    // Moving on to another word, such as by typing a space, closes the list
+                                    const target = getCompletionTarget(e.target);
+                                    setCompletionTarget(target?.start === completionTarget.start ? target : null);
+                                }
+                            }}
+                            onKeyDown={handleSearchKeyDown}
+                            onBlur={() => setCompletionTarget(null)}
+                            style={{flex: 1}}
+                            rightSection={
+                                searchRightSection ? (
+                                    <Group ref={rightSectionRef} gap={4} wrap="nowrap" px={6}>
+                                        {searchRightSection}
+                                        {clearSearchButton}
+                                    </Group>
+                                ) : clearSearchButton
+                            }
+                            rightSectionWidth={searchRightSection && rightSectionWidth > 0 ? rightSectionWidth + 12 : undefined}
+                            rightSectionPointerEvents={searchRightSection ? "all" : undefined}
+                        />
+                    </Combobox.Target>
+
+                    <Combobox.Dropdown data-testid="collection-search-completion">
+                        <Combobox.Options mah={320} style={{overflowY: 'auto'}}>
+                            {completionOptions.map(option => (
+                                <Combobox.Option key={option.name} value={option.name}>
+                                    <Text size="sm" ff="monospace">{option.name}:</Text>
+                                    {option.description && (
+                                        <Text size="xs" opacity={0.75}>{option.description}</Text>
+                                    )}
+                                </Combobox.Option>
+                            ))}
+                        </Combobox.Options>
+                    </Combobox.Dropdown>
+                </Combobox>
 
                 {filterMode !== 'none' && (
                     <Group gap="xs">

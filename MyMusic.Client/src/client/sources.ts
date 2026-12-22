@@ -35,6 +35,7 @@ import type {
   SearchSongsParams,
   SourceAlbum,
   SourceList,
+  SourceQueryFilter,
   SourceSong,
   Stream,
   UpdateSourceRequest,
@@ -1561,6 +1562,137 @@ export const invalidateGetSourceLists = async (
 
 
 
+export type getSourceFiltersResponse200TextPlain = {
+  data: SourceQueryFilter[]
+  status: 200
+}
+
+export type getSourceFiltersResponse200ApplicationJson = {
+  data: SourceQueryFilter[]
+  status: 200
+}
+
+export type getSourceFiltersResponse200TextJson = {
+  data: SourceQueryFilter[]
+  status: 200
+}
+
+export type getSourceFiltersResponseSuccess = (getSourceFiltersResponse200TextPlain | getSourceFiltersResponse200ApplicationJson | getSourceFiltersResponse200TextJson) & {
+  headers: Headers;
+};
+;
+
+export type getSourceFiltersResponse = (getSourceFiltersResponseSuccess)
+
+export const getGetSourceFiltersUrl = (id: number,) => {
+
+
+
+
+  return `/api/sources/${id}/filters`
+}
+
+export const getSourceFilters = async (id: number, options?: RequestInit): Promise<getSourceFiltersResponse> => {
+
+  const res = await fetch(getGetSourceFiltersUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getSourceFiltersResponse['data'] = body ? (contentType.includes('json') ? JSON.parse(body) : body) : {}
+  return { data, status: res.status, headers: res.headers } as getSourceFiltersResponse
+}
+
+
+
+
+
+export const getGetSourceFiltersQueryKey = (id: number,) => {
+    return [
+    'api','sources',id,'filters'
+    ] as const;
+    }
+
+
+export const getGetSourceFiltersQueryOptions = <TData = Awaited<ReturnType<typeof getSourceFilters>>, TError = unknown>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSourceFiltersQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSourceFilters>>> = ({ signal }) => getSourceFilters(id, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSourceFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof getSourceFilters>>>
+export type GetSourceFiltersQueryError = unknown
+
+
+export function useGetSourceFilters<TData = Awaited<ReturnType<typeof getSourceFilters>>, TError = unknown>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSourceFilters>>,
+          TError,
+          Awaited<ReturnType<typeof getSourceFilters>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSourceFilters<TData = Awaited<ReturnType<typeof getSourceFilters>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSourceFilters>>,
+          TError,
+          Awaited<ReturnType<typeof getSourceFilters>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSourceFilters<TData = Awaited<ReturnType<typeof getSourceFilters>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetSourceFilters<TData = Awaited<ReturnType<typeof getSourceFilters>>, TError = unknown>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSourceFilters>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSourceFiltersQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+export const invalidateGetSourceFilters = async (
+ queryClient: QueryClient, id: number, options?: InvalidateOptions
+  ): Promise<QueryClient> => {
+
+  await queryClient.invalidateQueries({ queryKey: getGetSourceFiltersQueryKey(id) }, options);
+
+  return queryClient;
+}
+
+
+
+
 export type searchMetadataAllSourcesResponse200TextPlain = {
   data: SearchMetadataResponse
   status: 200
@@ -1728,6 +1860,8 @@ export const getGetSourceListsResponseSourceArtworkMock = (overrideResponse: Par
 
 export const getGetSourceListsResponseMock = (): SourceList[] => (faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), cover: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getGetSourceListsResponseSourceArtworkMock()},]), undefined])})), Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), cover: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getGetSourceListsResponseSourceArtworkMock()},]), undefined])})), Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), query: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), cover: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getGetSourceListsResponseSourceArtworkMock()},]), undefined])}))]))
 
+export const getGetSourceFiltersResponseMock = (): SourceQueryFilter[] => (faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])})), Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])})), Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({name: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}))]))
+
 export const getSearchMetadataAllSourcesResponseSourceArtworkMock = (overrideResponse: Partial<SourceArtwork> = {}): SourceArtwork => ({...{normal: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), big: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), small: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), biggest: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined]), smallest: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, ...overrideResponse});
 
 export const getSearchMetadataAllSourcesResponseSourceSongAlbumMock = (overrideResponse: Partial<SourceSongAlbum> = {}): SourceSongAlbum => ({...{id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), artist: {id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), link: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, cover: faker.helpers.arrayElement([faker.helpers.arrayElement([null,{...getSearchMetadataAllSourcesResponseSourceArtworkMock()},]), undefined]), year: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.number.int(), null]), undefined]), link: faker.helpers.arrayElement([faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), undefined])}, ...overrideResponse});
@@ -1877,6 +2011,18 @@ export const getGetSourceListsMockHandler = (overrideResponse?: SourceList[] | (
   }, options)
 }
 
+export const getGetSourceFiltersMockHandler = (overrideResponse?: SourceQueryFilter[] | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SourceQueryFilter[]> | SourceQueryFilter[]), options?: RequestHandlerOptions) => {
+  return http.get('*/sources/:id/filters', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSourceFiltersResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getSearchMetadataAllSourcesMockHandler = (overrideResponse?: SearchMetadataResponse | ((info: Parameters<Parameters<typeof http.get>[1]>[0]) => Promise<SearchMetadataResponse> | SearchMetadataResponse), options?: RequestHandlerOptions) => {
   return http.get('*/sources/metadata/search/:query', async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
 
@@ -1901,5 +2047,6 @@ export const getSourcesMock = () => [
   getPurchaseSongMockHandler(),
   getSearchAlbumsMockHandler(),
   getGetSourceListsMockHandler(),
+  getGetSourceFiltersMockHandler(),
   getSearchMetadataAllSourcesMockHandler()
 ]

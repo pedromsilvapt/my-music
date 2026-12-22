@@ -342,3 +342,5 @@ Each external music provider runs as a **separate Source microservice**. Sources
 - `GetSongAsync(id)` — get song details
 - `PurchaseSongAsync(id)` — purchase/download a song
 - `SearchAlbumsAsync(query)` — search for albums
+- `GetListsAsync()` — list the ready-made song lists the source offers, such as liked songs
+- `GetFiltersAsync()` — list the `key:value` filters accepted in search queries, to auto-complete their names

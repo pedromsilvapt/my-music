@@ -69,6 +69,9 @@ public abstract class CachedSource : ISource
             TimeSpan.FromMinutes(5));
     }
 
+    public Task<List<SourceQueryFilter>> GetFiltersAsync(CancellationToken cancellationToken = default) =>
+        GetFiltersInternalAsync(cancellationToken);
+
     #region Private Methods
 
     private async Task<T> GetCached<T>(IMemoryCache memoryCache, string key, Func<Task<T>> factory,
@@ -113,6 +116,13 @@ public abstract class CachedSource : ISource
     /// <summary>The source's ready-made song lists, none by default</summary>
     protected virtual Task<List<SourceList>> GetListsInternalAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<List<SourceList>>([]);
+
+    /// <summary>
+    ///     The filters the source accepts in search queries, none by default. See <c>QueryParser.GetFilters</c>.
+    /// </summary>
+    protected virtual Task<List<SourceQueryFilter>> GetFiltersInternalAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<List<SourceQueryFilter>>([]);
 
     #endregion Virtual Methods
 }

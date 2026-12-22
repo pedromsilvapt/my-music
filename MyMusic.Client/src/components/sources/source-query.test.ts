@@ -1,5 +1,42 @@
 import {describe, expect, it} from "vitest";
-import {isValidModifierValue, upsertQueryModifier} from "./source-query.ts";
+import {applyFilterCompletion, getFilterCompletion, isValidModifierValue, upsertQueryModifier} from "./source-query.ts";
+
+describe("filter completion", () => {
+    /** Completes the query with the name, with `|` marking the caret */
+    function complete(marked: string, name: string): string | null {
+        const caret = marked.indexOf("|");
+        const query = marked.replace("|", "");
+        const completion = getFilterCompletion(query, caret);
+
+        if (!completion) {
+            return null;
+        }
+
+        const result = applyFilterCompletion(query, completion, name);
+        return `${result.value.slice(0, result.caret)}|${result.value.slice(result.caret)}`;
+    }
+
+    it.each([
+        ["|", "artist:|"],
+        ["Nemo ar|", "Nemo artist:|"],
+        ["Nemo AR|", "Nemo artist:|"],
+        ["Nemo ar| OST", "Nemo artist:| OST"],
+        ["ar|tis Nemo", "artist:| Nemo"],
+        ["ar|:UC1", "artist:|UC1"],
+        ["|Nemo", "artist:|Nemo"],
+        ["Nemo |", "Nemo artist:|"],
+    ])("completes %s to %s", (query, expected) => {
+        expect(complete(query, "artist")).toBe(expected);
+    });
+
+    it.each(["artist:|", "artist:UC|", "a1|", "Nemo -a|"])("does not complete %s", query => {
+        expect(complete(query, "artist")).toBeNull();
+    });
+
+    it("returns the prefix before the caret", () => {
+        expect(getFilterCompletion("Nemo artist", 7)).toEqual({prefix: "ar", start: 5, end: 11});
+    });
+});
 
 describe("upsertQueryModifier", () => {
     it("appends the modifier when missing", () => {
