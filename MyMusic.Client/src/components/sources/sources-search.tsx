@@ -1,6 +1,7 @@
 import {Alert, Button, Center, Group} from "@mantine/core";
 import {useDebouncedValue} from "@mantine/hooks";
 import {useQueryClient} from "@tanstack/react-query";
+import {useNavigate, useSearch} from "@tanstack/react-router";
 import {useCallback, useEffect, useRef, useState} from "react";
 import {useTranslation} from "react-i18next";
 import {getListPurchasesQueryKey, useCreatePurchase} from "../../client/purchases.ts";
@@ -24,7 +25,11 @@ export default function SourcesSearch() {
     const queryClient = useQueryClient()
     const searchInputRef = useRef<CollectionFilterBarRef>(null);
 
-    const [search, setSearch] = useState('');
+    const navigate = useNavigate({from: '/purchases'});
+    const urlSearch = useSearch({from: '/purchases'}).search ?? '';
+    const [search, setSearch] = useState(urlSearch);
+    // The text both the state and the URL last agreed on, to tell which of them changed
+    const syncedSearchRef = useRef(urlSearch);
     const [filter, setFilter] = useState('');
     const [appliedFilter, setAppliedFilter] = useState('');
     const [fuzzyMatch, setFuzzyMatch] = useState(true);
@@ -32,6 +37,22 @@ export default function SourcesSearch() {
     const [debouncedSearch] = useDebouncedValue(search, API_SEARCH_DEBOUNCE_MS);
     const [manageDialogOpened, setManageDialogOpened] = useState(false);
     const [wishlistOpened, {open: openWishlist, close: closeWishlist}] = useDisclosure(false);
+
+    // The URL follows the search, replacing the history entry so that going back leaves the page
+    useEffect(() => {
+        if (search !== syncedSearchRef.current) {
+            syncedSearchRef.current = search;
+            navigate({search: {search: search || undefined}, replace: true});
+        }
+    }, [search, navigate]);
+
+    // The search follows the URL when it changes by other means, such as the navbar link
+    useEffect(() => {
+        if (urlSearch !== syncedSearchRef.current) {
+            syncedSearchRef.current = urlSearch;
+            setSearch(urlSearch);
+        }
+    }, [urlSearch]);
 
     // Reset fuzzyMatch to true when search or filter changes
     useEffect(() => {

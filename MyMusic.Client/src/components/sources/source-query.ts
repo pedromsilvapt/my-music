@@ -69,3 +69,16 @@ export function upsertQueryModifier(query: string, key: string, value: string): 
 
     return tokens.join(' ');
 }
+
+/** The query string parameters of the purchases page */
+export interface PurchasesSearchParams {
+    search?: string;
+}
+
+/** Reads the purchases page's parameters, where the router gives text such as `1999` or `true` as another type */
+export function validatePurchasesSearch(params: Record<string, unknown>): PurchasesSearchParams {
+    const {search} = params;
+    const isText = typeof search === 'string' || typeof search === 'number' || typeof search === 'boolean';
+
+    return {search: isText ? String(search) || undefined : undefined};
+}

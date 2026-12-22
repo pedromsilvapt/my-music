@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {applyFilterCompletion, getFilterCompletion, isValidModifierValue, upsertQueryModifier} from "./source-query.ts";
+import {applyFilterCompletion, getFilterCompletion, isValidModifierValue, upsertQueryModifier, validatePurchasesSearch} from "./source-query.ts";
 
 describe("filter completion", () => {
     /** Completes the query with the name, with `|` marking the caret */
@@ -63,5 +63,19 @@ describe("isValidModifierValue", () => {
         expect(isValidModifierValue("UC-1_x:y")).toBe(true);
         expect(isValidModifierValue("")).toBe(false);
         expect(isValidModifierValue("a b")).toBe(false);
+    });
+});
+
+describe("validatePurchasesSearch", () => {
+    it("reads the search as text", () => {
+        expect(validatePurchasesSearch({search: "Nemo"})).toEqual({search: "Nemo"});
+        expect(validatePurchasesSearch({search: 0})).toEqual({search: "0"});
+        expect(validatePurchasesSearch({search: false})).toEqual({search: "false"});
+    });
+
+    it("ignores empty and unsupported values", () => {
+        expect(validatePurchasesSearch({}).search).toBeUndefined();
+        expect(validatePurchasesSearch({search: ""}).search).toBeUndefined();
+        expect(validatePurchasesSearch({search: ["a", "b"]}).search).toBeUndefined();
     });
 });

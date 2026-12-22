@@ -30,9 +30,10 @@ import {QueueManagerProvider} from "./stores/queue-manager-store.tsx";
 
 // Import the generated route tree
 import {routeTree} from './routeTree.gen'
+import {parseSearch, stringifySearch} from './router-search.ts'
 
 // Create a new router instance
-const router = createRouter({routeTree})
+const router = createRouter({routeTree, parseSearch, stringifySearch})
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
