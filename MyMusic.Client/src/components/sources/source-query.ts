@@ -1,3 +1,6 @@
+import {ALBUM_PLACEHOLDER_NAME, ARTIST_PLACEHOLDER_NAME} from "../../consts.ts";
+import type {SourceSong} from "../../model";
+
 const MODIFIER_REGEX = /^([A-Za-z]+):\S+$/;
 
 /** Where a filter name is being typed in a search query */
@@ -68,6 +71,26 @@ export function upsertQueryModifier(query: string, key: string, value: string): 
     }
 
     return tokens.join(' ');
+}
+
+/**
+ * The text to search for other versions of a song: its title, first artist and, optionally, album. The placeholders
+ * of a missing artist or album are left out.
+ */
+export function getSongSearchQuery(
+    song: Pick<SourceSong, 'title' | 'artists' | 'album'>,
+    {withAlbum = false}: { withAlbum?: boolean } = {},
+): string {
+    const artist = song.artists.find(({name}) => !isPlaceholder(name, ARTIST_PLACEHOLDER_NAME))?.name;
+    const album = withAlbum && song.album && !isPlaceholder(song.album.name, ALBUM_PLACEHOLDER_NAME)
+        ? song.album.name
+        : undefined;
+
+    return [song.title, artist, album].map(part => part?.trim()).filter(Boolean).join(' ');
+}
+
+function isPlaceholder(name: string, placeholder: string): boolean {
+    return name.trim().toLowerCase() === placeholder.toLowerCase();
 }
 
 /** The query string parameters of the purchases page */

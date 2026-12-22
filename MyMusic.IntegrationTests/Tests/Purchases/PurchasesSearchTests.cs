@@ -68,4 +68,48 @@ public class PurchasesSearchTests(ITestOutputHelper output) : IntegrationTestBas
         await Assertions.Expect(collection.SearchInput).ToHaveValueAsync("");
         await Assertions.Expect(Page).ToHaveURLAsync(new Regex("/purchases$"));
     }
+
+    // Scenario: A song found in the purchases page can be searched for, keeping the previous search in the history
+    //   Given a source to purchase songs from
+    //   And the user searched for a text that found a song
+    //   When the user chooses to search for the song from its context menu
+    //   Then the search is replaced by the song's title and artist
+    //   When the user goes back
+    //   Then the previous search is restored
+    //   When the user chooses to search for the song with its album
+    //   Then the search is replaced by the song's title, artist and album
+    //   When the user goes back
+    //   Then the previous search is restored
+    [Fact]
+    public async Task SearchForSong_ShouldReplaceSearch_AndKeepThePreviousInHistory()
+    {
+        // Setup: any search finds the same song
+        await _sources.SeedUnreachableAsync(RequestContext);
+        await _sources.StubSearchResultAsync(Page, "Nemo", "Nightwish", "Once");
+        var purchasesPage = await new HomePage(Page).Navbar.GoToPurchasesAsync();
+        var collection = purchasesPage.Collection;
+
+        // Action: search for some text, then for the song it found
+        await collection.SearchAsync("ghost love");
+        await collection.ClickRowActionAsync("title", "Nemo", "Search for this song");
+
+        // Assert: both the search box and the address should have the title and artist
+        await Assertions.Expect(collection.SearchInput).ToHaveValueAsync("Nemo Nightwish");
+        await Assertions.Expect(Page).ToHaveURLAsync(new Regex(Regex.Escape("/purchases?search=Nemo+Nightwish") + "$"));
+
+        // Action + Assert: going back should return to the typed search, not leave the page
+        await Page.GoBackAsync();
+        await Assertions.Expect(collection.SearchInput).ToHaveValueAsync("ghost love");
+        await Assertions.Expect(Page).ToHaveURLAsync(new Regex(Regex.Escape("/purchases?search=ghost+love") + "$"));
+
+        // Action + Assert: the other option should also search for the album
+        await collection.ClickRowActionAsync("title", "Nemo", "Search for this song (with album)");
+        await Assertions.Expect(collection.SearchInput).ToHaveValueAsync("Nemo Nightwish Once");
+        await Assertions.Expect(Page).ToHaveURLAsync(
+            new Regex(Regex.Escape("/purchases?search=Nemo+Nightwish+Once") + "$"));
+
+        // Action + Assert: and going back should once more return to the typed search
+        await Page.GoBackAsync();
+        await Assertions.Expect(collection.SearchInput).ToHaveValueAsync("ghost love");
+    }
 }

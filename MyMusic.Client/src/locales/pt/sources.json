@@ -42,6 +42,8 @@
         "purchase": "Comprar",
         "searchByArtist": "Pesquisar por artista: {{name}}",
         "searchByAlbum": "Pesquisar por álbum: {{name}}",
+        "searchSong": "Pesquisar esta música",
+        "searchSongWithAlbum": "Pesquisar esta música (com álbum)",
         "columns": {
             "title": "Título",
             "artists": "Artistas",

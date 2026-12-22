@@ -45,6 +45,31 @@ public class SourcesFixture
     }
 
     /// <summary>
+    /// Answers every song search made by the page with a single song, whatever the source and the text searched.
+    /// </summary>
+    public async Task StubSearchResultAsync(IPage page, string title, string artist, string album)
+    {
+        var sourceArtist = new { id = "artist-1", name = artist };
+
+        await page.RouteAsync("**/api/sources/*/songs/search/**", route => route.FulfillAsync(new()
+        {
+            Json = new[]
+            {
+                new
+                {
+                    id = "song-1",
+                    title,
+                    artists = new[] { sourceArtist },
+                    album = new { id = "album-1", name = album, artist = sourceArtist },
+                    genres = Array.Empty<string>(),
+                    duration = "00:03:00",
+                    price = 0,
+                },
+            },
+        }));
+    }
+
+    /// <summary>
     /// Deletes the sources created by this fixture.
     /// </summary>
     public async Task CleanupAsync(IAPIRequestContext api)

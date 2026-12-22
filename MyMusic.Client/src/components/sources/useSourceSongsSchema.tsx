@@ -1,5 +1,5 @@
 import {Text, Tooltip} from "@mantine/core";
-import {IconBasketDown, IconDisc, IconUserSearch} from "@tabler/icons-react";
+import {IconBasketDown, IconDisc, IconListSearch, IconMusicSearch, IconUserSearch} from "@tabler/icons-react";
 import {useMemo} from "react";
 import {useTranslation} from "react-i18next";
 import {type SourceSong} from "../../model";
@@ -10,11 +10,12 @@ import SongArtwork from "../common/fields/song-artwork.tsx";
 import SongSubTitle from "../common/fields/song-sub-title.tsx";
 import SongTitle from "../common/fields/song-title.tsx";
 import {useFilterMetadata} from "../filters/use-filter-metadata.ts";
-import {isValidModifierValue} from "./source-query.ts";
+import {getSongSearchQuery, isValidModifierValue} from "./source-query.ts";
 
 export function useSourceSongsSchema(
     onPurchase: (songs: SourceSong[]) => void,
     onAddModifier: (key: 'artist' | 'album', id: string) => void,
+    onSearchSong: (query: string) => void,
 ) {
     const {t} = useTranslation(["sources", "common"]);
     const {data: filterMetadata} = useFilterMetadata('sources');
@@ -92,7 +93,7 @@ export function useSourceSongsSchema(
             },
         ],
 
-        actions: () => {
+        actions: songs => {
             return [
                 {
                     name: "purchase",
@@ -100,7 +101,21 @@ export function useSourceSongsSchema(
                     renderLabel: () => t("sources:schema.purchase"),
                     onClick: (songs) => onPurchase(songs),
                     primary: true
-                }
+                },
+                ...(songs.length === 1 ? [
+                    {
+                        name: "search-song",
+                        renderIcon: () => <IconMusicSearch/>,
+                        renderLabel: () => t("sources:schema.searchSong"),
+                        onClick: ([song]: SourceSong[]) => onSearchSong(getSongSearchQuery(song)),
+                    },
+                    {
+                        name: "search-song-with-album",
+                        renderIcon: () => <IconListSearch/>,
+                        renderLabel: () => t("sources:schema.searchSongWithAlbum"),
+                        onClick: ([song]: SourceSong[]) => onSearchSong(getSongSearchQuery(song, {withAlbum: true})),
+                    },
+                ] : []),
             ];
         },
 
@@ -114,5 +129,5 @@ export function useSourceSongsSchema(
             albumId: row.album.id,
             link: row.album.link
         } : undefined} year={row.year} c="gray"/>,
-    }) as CollectionSchema<SourceSong>, [onPurchase, onAddModifier, filterMetadata, t]);
+    }) as CollectionSchema<SourceSong>, [onPurchase, onAddModifier, onSearchSong, filterMetadata, t]);
 }

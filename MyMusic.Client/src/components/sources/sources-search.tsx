@@ -38,7 +38,7 @@ export default function SourcesSearch() {
     const [manageDialogOpened, setManageDialogOpened] = useState(false);
     const [wishlistOpened, {open: openWishlist, close: closeWishlist}] = useDisclosure(false);
 
-    // The URL follows the search, replacing the history entry so that going back leaves the page
+    // The URL follows the search as it is typed, replacing the history entry so that going back leaves the page
     useEffect(() => {
         if (search !== syncedSearchRef.current) {
             syncedSearchRef.current = search;
@@ -46,7 +46,7 @@ export default function SourcesSearch() {
         }
     }, [search, navigate]);
 
-    // The search follows the URL when it changes by other means, such as the navbar link
+    // The search follows the URL when it changes by other means, such as the navbar link, going back or searching for a song
     useEffect(() => {
         if (urlSearch !== syncedSearchRef.current) {
             syncedSearchRef.current = urlSearch;
@@ -102,7 +102,12 @@ export default function SourcesSearch() {
         setSearch(prev => upsertQueryModifier(prev, key, id));
     }, []);
 
-    const sourceSongsSchema = useSourceSongsSchema(onPurchase, onAddModifier);
+    // Only the URL is changed, for the search to follow it, so that going back returns to the previous search
+    const onSearchSong = useCallback((query: string) => {
+        navigate({search: {search: query}});
+    }, [navigate]);
+
+    const sourceSongsSchema = useSourceSongsSchema(onPurchase, onAddModifier, onSearchSong);
 
     const elements = searchSongsResponse?.data ?? [];
 

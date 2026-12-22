@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {applyFilterCompletion, getFilterCompletion, isValidModifierValue, upsertQueryModifier, validatePurchasesSearch} from "./source-query.ts";
+import {applyFilterCompletion, getFilterCompletion, getSongSearchQuery, isValidModifierValue, upsertQueryModifier, validatePurchasesSearch} from "./source-query.ts";
 
 describe("filter completion", () => {
     /** Completes the query with the name, with `|` marking the caret */
@@ -63,6 +63,29 @@ describe("isValidModifierValue", () => {
         expect(isValidModifierValue("UC-1_x:y")).toBe(true);
         expect(isValidModifierValue("")).toBe(false);
         expect(isValidModifierValue("a b")).toBe(false);
+    });
+});
+
+describe("getSongSearchQuery", () => {
+    const artist = (name: string) => ({id: name, name});
+    const album = (name: string) => ({id: name, name, artist: artist("Nightwish")});
+
+    it("joins the title, the first artist and optionally the album", () => {
+        const song = {title: "Nemo", artists: [artist("Nightwish"), artist("Other")], album: album("Once")};
+
+        expect(getSongSearchQuery(song)).toBe("Nemo Nightwish");
+        expect(getSongSearchQuery(song, {withAlbum: true})).toBe("Nemo Nightwish Once");
+    });
+
+    it("skips a missing artist or album", () => {
+        expect(getSongSearchQuery({title: "Nemo", artists: [], album: album("Once")}, {withAlbum: true})).toBe("Nemo Once");
+        expect(getSongSearchQuery({title: "Nemo", artists: [artist("Nightwish")], album: null}, {withAlbum: true})).toBe("Nemo Nightwish");
+    });
+
+    it("skips the artist and album placeholders", () => {
+        const song = {title: "Nemo", artists: [artist("(No Artist)")], album: album("(no album)")};
+
+        expect(getSongSearchQuery(song, {withAlbum: true})).toBe("Nemo");
     });
 });
 
