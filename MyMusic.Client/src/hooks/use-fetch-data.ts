@@ -1,4 +1,4 @@
-import {notifications} from "@mantine/notifications";
+import {showErrorNotification} from "../utils/show-error-notification.ts";
 
 type ErrorMessageFactory<T extends unknown[]> = (...args: T) => string;
 
@@ -10,11 +10,7 @@ export function useFetchData<TArgs extends unknown[], TResult>(
         try {
             return await fetchFn(...args);
         } catch (error) {
-            notifications.show({
-                title: "Error",
-                message: getErrorMessage(...args),
-                color: "red",
-            });
+            showErrorNotification("Error", getErrorMessage(...args));
             throw error;
         }
     };
