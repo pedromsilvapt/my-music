@@ -68,6 +68,8 @@ export interface CollectionSchemaColumn<M> {
     width?: Property.Width<string | number> | undefined;
     align?: Property.TextAlign | undefined;
     getValue?: (elem: M) => string | number | null | undefined;
+    /** Actions for a row's cell in this column, shown before the row's own in the table's context menu */
+    contextActions?: (elem: M) => CollectionSchemaAction<M>[];
 }
 
 /**

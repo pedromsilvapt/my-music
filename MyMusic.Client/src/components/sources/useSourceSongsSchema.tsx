@@ -1,5 +1,5 @@
 import {Text, Tooltip} from "@mantine/core";
-import {IconBasketDown} from "@tabler/icons-react";
+import {IconBasketDown, IconDisc, IconUserSearch} from "@tabler/icons-react";
 import {useMemo} from "react";
 import {useTranslation} from "react-i18next";
 import {type SourceSong} from "../../model";
@@ -10,9 +10,11 @@ import SongArtwork from "../common/fields/song-artwork.tsx";
 import SongSubTitle from "../common/fields/song-sub-title.tsx";
 import SongTitle from "../common/fields/song-title.tsx";
 import {useFilterMetadata} from "../filters/use-filter-metadata.ts";
+import {isValidModifierValue} from "./source-query.ts";
 
 export function useSourceSongsSchema(
     onPurchase: (songs: SourceSong[]) => void,
+    onAddModifier: (key: 'artist' | 'album', id: string) => void,
 ) {
     const {t} = useTranslation(["sources", "common"]);
     const {data: filterMetadata} = useFilterMetadata('sources');
@@ -44,6 +46,14 @@ export function useSourceSongsSchema(
                 width: '1fr',
                 sortable: true,
                 getValue: song => song.artists?.[0]?.name,
+                contextActions: song => song.artists
+                    .filter(artist => isValidModifierValue(artist.id))
+                    .map(artist => ({
+                        name: `search-artist-${artist.id}`,
+                        renderIcon: () => <IconUserSearch/>,
+                        renderLabel: () => t("sources:schema.searchByArtist", {name: artist.name}),
+                        onClick: () => onAddModifier('artist', artist.id),
+                    })),
             },
             {
                 name: 'album',
@@ -52,6 +62,12 @@ export function useSourceSongsSchema(
                 width: '1fr',
                 sortable: true,
                 getValue: song => song.album?.name,
+                contextActions: ({album}) => album && isValidModifierValue(album.id) ? [{
+                    name: "search-album",
+                    renderIcon: () => <IconDisc/>,
+                    renderLabel: () => t("sources:schema.searchByAlbum", {name: album.name}),
+                    onClick: () => onAddModifier('album', album.id),
+                }] : [],
             },
             {
                 name: 'year',
@@ -98,5 +114,5 @@ export function useSourceSongsSchema(
             albumId: row.album.id,
             link: row.album.link
         } : undefined} year={row.year} c="gray"/>,
-    }) as CollectionSchema<SourceSong>, [onPurchase, filterMetadata, t]);
+    }) as CollectionSchema<SourceSong>, [onPurchase, onAddModifier, filterMetadata, t]);
 }

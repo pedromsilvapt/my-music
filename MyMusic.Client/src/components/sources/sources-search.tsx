@@ -13,6 +13,7 @@ import Collection from "../common/collection/collection.tsx";
 import {IconAlertCircle, IconFilter, IconFilterOff} from "@tabler/icons-react";
 import ManageSourcesDialog from "./manage-sources-dialog.tsx";
 import SourcesSearchToolbar from "./sources-song-toolbar.tsx";
+import {upsertQueryModifier} from "./source-query.ts";
 import {useSourceSongsSchema} from "./useSourceSongsSchema.tsx";
 import WishlistModal from "../wishlist/wishlist-modal.tsx";
 import {useDisclosure} from "@mantine/hooks";
@@ -76,7 +77,11 @@ export default function SourcesSearch() {
         })))
     }, [createPurchase, source]);
 
-    const sourceSongsSchema = useSourceSongsSchema(onPurchase);
+    const onAddModifier = useCallback((key: string, id: string) => {
+        setSearch(prev => upsertQueryModifier(prev, key, id));
+    }, []);
+
+    const sourceSongsSchema = useSourceSongsSchema(onPurchase, onAddModifier);
 
     const elements = searchSongsResponse?.data ?? [];
 

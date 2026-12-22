@@ -40,6 +40,8 @@
     "schema": {
         "noAlbum": "(no album)",
         "purchase": "Purchase",
+        "searchByArtist": "Search by artist: {{name}}",
+        "searchByAlbum": "Search by album: {{name}}",
         "columns": {
             "title": "Title",
             "artists": "Artists",

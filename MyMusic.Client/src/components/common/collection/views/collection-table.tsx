@@ -455,7 +455,11 @@ function CollectionTableRowInner<M>(props: CollectionTableRowProps<M>) {
     };
 
     const handleContextMenu = (event: React.MouseEvent) => {
-        if (isInteractiveElement(event.target) || isArtworkPreviewElement(event.target)) {
+        const columnName = (event.target as Element).closest<HTMLElement>('td[data-column]')?.dataset.column;
+        const getCellActions = columns.find(col => col.name === columnName)?.contextActions;
+
+        // Columns with their own actions open the menu from anywhere in the cell, including its links
+        if ((!getCellActions && isInteractiveElement(event.target)) || isArtworkPreviewElement(event.target)) {
             return;
         }
 
@@ -472,7 +476,12 @@ function CollectionTableRowInner<M>(props: CollectionTableRowProps<M>) {
         const contextActions = isNowSelected ? rowActions : (schema.actions?.(items.filter(item => selectionStore.getState().selectedKeys.has(schema.key(item)))) ?? []);
         const contextSelection = isNowSelected ? [row] : items.filter(item => selectionStore.getState().selectedKeys.has(schema.key(item)));
 
-        onContextMenuTrigger(event, contextActions, contextSelection);
+        const cellActions = getCellActions?.(row) ?? [];
+        const menuActions = cellActions.length > 0 && contextActions.length > 0
+            ? [...cellActions, {divider: true}, ...contextActions]
+            : [...cellActions, ...contextActions];
+
+        onContextMenuTrigger(event, menuActions, contextSelection);
     };
 
     const longPressHandlers = useLongPress(handleContextMenu as (e: React.SyntheticEvent) => void);
@@ -504,6 +513,7 @@ function CollectionTableRowInner<M>(props: CollectionTableRowProps<M>) {
                 {columns.map(col =>
                     <Table.Td key={col.name}
                               data-testid={`collection-cell-${col.name}-${itemId}`}
+                              data-column={col.name}
                               style={{
                                   borderBottom: 'calc(0.0625rem * var(--mantine-scale)) solid var(--table-border-color)',
                                   textAlign: col.align ?? 'left',
