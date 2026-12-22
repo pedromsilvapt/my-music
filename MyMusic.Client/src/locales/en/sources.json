@@ -34,7 +34,8 @@
         "showMatchedResults": "Show matched results"
     },
     "toolbar": {
-        "manageSources": "Manage sources"
+        "manageSources": "Manage sources",
+        "lists": "Lists"
     },
     "schema": {
         "noAlbum": "(no album)",

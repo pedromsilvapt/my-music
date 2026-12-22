@@ -34,7 +34,8 @@
         "showMatchedResults": "Mostrar resultados correspondentes"
     },
     "toolbar": {
-        "manageSources": "Gerir fontes"
+        "manageSources": "Gerir fontes",
+        "lists": "Listas"
     },
     "schema": {
         "noAlbum": "(sem álbum)",

@@ -1,3 +1,4 @@
+using System.Net;
 using AgileObjects.AgileMapper.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,6 +8,7 @@ using MyMusic.Common.Services;
 using MyMusic.Common.Sources;
 using MyMusic.Server.DTO.Filters;
 using MyMusic.Server.DTO.Sources;
+using Refit;
 
 namespace MyMusic.Server.Controllers;
 
@@ -161,6 +163,8 @@ public class SourcesController(
         [FromQuery] string? filter = null,
         [FromQuery] bool fuzzyMatch = true)
     {
+        query = SourceRoutes.UnescapeSlashes(query);
+
         _logger.LogInformation(
             "SearchSongsAsync called - SourceId: {SourceId}, Query: {Query}, Filter: {Filter}, FuzzyMatch: {FuzzyMatch}",
             id, query, filter ?? "(none)", fuzzyMatch);
@@ -294,6 +298,37 @@ public class SourcesController(
         NotFound();
 
     #endregion Albums
+
+    #region Lists
+
+    [HttpGet("{id}/lists", Name = "Get Source Lists")]
+    public async Task<ActionResult<List<SourceList>>> GetListsAsync(long id,
+        CancellationToken cancellationToken = default)
+    {
+        var source = await sourcesService.GetSourceClientAsync(id, cancellationToken);
+
+        List<SourceList> lists;
+
+        try
+        {
+            lists = await source.GetListsAsync(cancellationToken);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // Sources predating lists don't have the endpoint
+            _logger.LogDebug("Source {SourceId} has no lists endpoint", id);
+            return new List<SourceList>();
+        }
+
+        foreach (var list in lists)
+        {
+            list.Cover = _thumbnailProxyService.TransformArtwork(list.Cover);
+        }
+
+        return lists;
+    }
+
+    #endregion Lists
 
     [HttpGet("metadata/search/{query}", Name = "SearchMetadataAllSources")]
     public async Task<ActionResult<SearchMetadataResponse>> SearchMetadataAllSources(

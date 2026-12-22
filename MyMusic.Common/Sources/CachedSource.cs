@@ -63,10 +63,16 @@ public abstract class CachedSource : ISource
             () => SearchAlbumsInternalAsync(query, cancellationToken), cancellationToken);
     }
 
+    public Task<List<SourceList>> GetListsAsync(CancellationToken cancellationToken = default)
+    {
+        return GetCached(_itemsCache, "getLists", () => GetListsInternalAsync(cancellationToken), cancellationToken,
+            TimeSpan.FromMinutes(5));
+    }
+
     #region Private Methods
 
     private async Task<T> GetCached<T>(IMemoryCache memoryCache, string key, Func<Task<T>> factory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, TimeSpan? expiration = null)
     {
         using (await _asyncKeyedLocker.LockAsync(key, cancellationToken))
         {
@@ -77,7 +83,7 @@ public abstract class CachedSource : ISource
                 memoryCache.Set<T>(key, result, new MemoryCacheEntryOptions
                 {
                     Size = 1,
-                    AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15)
+                    AbsoluteExpirationRelativeToNow = expiration ?? TimeSpan.FromMinutes(15)
                 });
             }
 
@@ -101,4 +107,12 @@ public abstract class CachedSource : ISource
         CancellationToken cancellationToken = default);
 
     #endregion Abstract Methods
+
+    #region Virtual Methods
+
+    /// <summary>The source's ready-made song lists, none by default</summary>
+    protected virtual Task<List<SourceList>> GetListsInternalAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<List<SourceList>>([]);
+
+    #endregion Virtual Methods
 }

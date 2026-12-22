@@ -41,7 +41,8 @@ export default function SourcesSearch() {
     const sourcesResponse = useQueryData(sourcesQuery, t("sources:page.fetchFailed")) ?? {data: {sources: []}};
     const sources = sourcesResponse?.data?.sources ?? [];
 
-    const searchSongsQuery = useSearchSongs(source?.id ?? 0, debouncedSearch, {filter: appliedFilter, fuzzyMatch}, {
+    // The query is a path segment, so links like playlist URLs must be encoded
+    const searchSongsQuery = useSearchSongs(source?.id ?? 0, encodeURIComponent(debouncedSearch), {filter: appliedFilter, fuzzyMatch}, {
         query: {
             placeholderData: (prev) => prev as searchSongsResponse | undefined,
             enabled: !!source && debouncedSearch.length > 0,

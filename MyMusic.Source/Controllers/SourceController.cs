@@ -15,7 +15,7 @@ public abstract class SourceController(ILogger<SourceController> logger, ISource
     [HttpGet("/songs/search/{query}", Name = "Search Songs")]
     public async Task<List<SourceSong>> SearchSongsAsync(string query, CancellationToken cancellationToken = default)
     {
-        return await source.SearchSongsAsync(query, cancellationToken);
+        return await source.SearchSongsAsync(SourceRoutes.UnescapeSlashes(query), cancellationToken);
     }
 
     [HttpGet("/songs/{id}", Name = "Get Song")]
@@ -41,4 +41,14 @@ public abstract class SourceController(ILogger<SourceController> logger, ISource
     }
 
     #endregion Albums
+
+    #region Lists
+
+    [HttpGet("/lists", Name = "Get Lists")]
+    public async Task<List<SourceList>> GetListsAsync(CancellationToken cancellationToken = default)
+    {
+        return await source.GetListsAsync(cancellationToken);
+    }
+
+    #endregion Lists
 }

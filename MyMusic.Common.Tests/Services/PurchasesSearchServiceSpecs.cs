@@ -52,6 +52,19 @@ public class PurchasesSearchServiceSpecs
     }
 
     [Fact]
+    public async Task SearchAsync_OnlyUrl_DoesNotFilterResults()
+    {
+        // Arrange
+        SetupSourceResults(CreateSong("1", "Just Keep Swimming"), CreateSong("2", "Nemo Egg"));
+
+        // Act
+        var results = await _service.SearchAsync(SourceId, "https://example.com/playlist?list=PL123");
+
+        // Assert
+        results.Select(s => s.Id).ShouldBe(["1", "2"]);
+    }
+
+    [Fact]
     public async Task SearchAsync_QueryWithModifiers_PassesOriginalQueryToSource()
     {
         // Arrange

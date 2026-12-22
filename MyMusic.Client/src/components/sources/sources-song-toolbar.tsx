@@ -9,6 +9,7 @@ import CollectionToolbar, {type CollectionToolbarProps} from "../common/collecti
 import {CollectionFilterBar, type CollectionFilterBarRef} from "../common/collection/collection-filter-bar.tsx";
 import TablerIcon from "../common/tabler-icon.tsx";
 import {IconHeart, IconPencil} from "@tabler/icons-react";
+import SourcesListsMenu from "./sources-lists-menu.tsx";
 
 export interface SourcesSearchToolbarProps extends CollectionToolbarProps<SourceSong> {
     source?: ListSourceItem | null | undefined,
@@ -103,6 +104,7 @@ export default function SourcesSearchToolbar(props: SourcesSearchToolbarProps) {
                         filterMetadata={props.filterMetadata}
                         fetchFilterValues={props.fetchFilterValues}
                     />
+                    <SourcesListsMenu source={source} onSelect={list => setSearch(list.query)}/>
                     <ActionIcon
                         variant="subtle"
                         size="lg"

@@ -318,6 +318,7 @@ export * from './soundalikeDuplicateGroupSecondaryActions';
 export * from './soundalikeSongItem';
 export * from './sourceAlbum';
 export * from './sourceArtwork';
+export * from './sourceList';
 export * from './sourceSong';
 export * from './sourceSongAlbum';
 export * from './sourceSongArtist';

@@ -26,4 +26,11 @@ public interface ISource
 
     [Get("/albums/search/{query}")]
     public Task<List<SourceAlbum>> SearchAlbumsAsync(string query, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Lists the ready-made song lists the source offers, such as liked songs or playlists. Each list's songs are
+    ///     the results of searching for its <see cref="SourceList.Query" />. Sources without lists return none.
+    /// </summary>
+    [Get("/lists")]
+    public Task<List<SourceList>> GetListsAsync(CancellationToken cancellationToken = default);
 }
